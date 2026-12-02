@@ -165,8 +165,123 @@ class TestSolitaireGame(unittest.TestCase):
                 len(replay.move_history), 1
             )
                   
+    def test_complete_manual_record_and_replay(self):
+        """Record and replay a complete manual game."""
+        import tempfile
+        import os
 
+        game = SolitaireGame(7, "English")
+        game.recording = True
 
+        # Simulate manual moves until the game ends.
+        while not game.is_game_over():
+            moves = game.get_valid_moves()
+            start, end = moves[0]
+
+            self.assertTrue(game.make_move(start, end))
+
+        self.assertTrue(game.is_game_over())
+        self.assertGreater(len(game.move_history), 0)
+
+        with tempfile.TemporaryDirectory() as folder:
+            filename = os.path.join(folder, "manual.json")
+
+            game.save_game(filename)
+
+            replay = SolitaireGame()
+            replay.load_game(filename)
+            replay.replay_game()
+
+            # Verify that the replay matches the original.
+            self.assertEqual(replay.board, game.board)
+            self.assertEqual(
+                replay.move_history, game.move_history
+            )
+            self.assertTrue(replay.is_game_over())
+
+    def test_randomized_manual_record_and_replay(self):
+        """Record and replay a manual game with randomization."""
+        import tempfile
+        import os
+
+        game = SolitaireGame(7, "English")
+        game.recording = True
+
+        manual_moves = 0
+        randomized_moves = 0
+
+        while not game.is_game_over():
+
+            # Perform a manual move.
+            moves = game.get_valid_moves()
+            start, end = moves[0]
+
+            self.assertTrue(game.make_move(start, end))
+            manual_moves += 1
+
+            # Randomize after every two manual moves.
+            if manual_moves % 2 == 0:
+                randomized_moves += game.randomize_board(3)
+
+        self.assertTrue(game.is_game_over())
+        self.assertGreater(manual_moves, 0)
+        self.assertGreater(randomized_moves, 0)
+
+        self.assertEqual(
+            len(game.move_history),
+            manual_moves + randomized_moves
+        )
+
+        with tempfile.TemporaryDirectory() as folder:
+            filename = os.path.join(folder, "randomized.json")
+
+            game.save_game(filename)
+
+            replay = SolitaireGame()
+            replay.load_game(filename)
+            replay.replay_game()
+
+            self.assertEqual(replay.board, game.board)
+            self.assertEqual(
+                replay.move_history, game.move_history
+            )
+            self.assertTrue(replay.is_game_over())           
+    
+    def test_complete_automated_record_and_replay(self):
+        """Record and replay a complete automated game."""
+        import tempfile
+        import os
+
+        game = SolitaireGame(7, "English")
+        game.recording = True
+
+        move_count = 0
+
+        # Automatically play until no moves remain.
+        while game.auto_move():
+            move_count += 1
+
+        self.assertTrue(game.is_game_over())
+        self.assertGreater(move_count, 0)
+
+        self.assertEqual(
+            len(game.move_history), move_count
+        )
+
+        with tempfile.TemporaryDirectory() as folder:
+            filename = os.path.join(folder, "automated.json")
+
+            game.save_game(filename)
+
+            replay = SolitaireGame()
+            replay.load_game(filename)
+            replay.replay_game()
+
+            self.assertEqual(replay.board, game.board)
+            self.assertEqual(
+                replay.move_history, game.move_history
+            )
+            self.assertTrue(replay.is_game_over())
     
 if __name__ == "__main__":
     unittest.main()
